@@ -13,16 +13,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Setup Gradle if gradlew is missing
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build Release APK and AAB
-        run: ./gradlew assembleRelease bundleRelease
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleRelease bundleRelease
+          else
+            gradle assembleRelease bundleRelease
+          fi
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
