@@ -1,34 +1,22 @@
 package com.ttws.wordhunterquest.ads
 
 /**
- * ============================================================================
- * WORD HUNTER QUEST - CENTRALIZED ADMOB CONFIGURATION
- * ============================================================================
- *
- * DEVELOPMENT / TEST ADS:
- * Google's official sample/test Ad Unit IDs are configured below for safe
- * testing during development without violating AdMob policies.
- *
- * TO SWITCH TO PRODUCTION:
- * Replace the test IDs below with your actual AdMob App ID and Ad Unit IDs
- * from your Google AdMob dashboard: https://admob.google.com/
- * Also ensure the App ID in AndroidManifest.xml matches ADMOB_APP_ID.
+ * Centralized live Google AdMob configuration for Word Hunter Quest.
+ * App ID matches com.google.android.gms.ads.APPLICATION_ID in AndroidManifest.xml.
  */
 object AdConfig {
 
-    // ========================================================================
-    // Production AdMob IDs
-    // ========================================================================
-    const val ADMOB_APP_ID = "ca-app-pub-2042705130906630~3461597778"
+    // Live AdMob App ID
+    const val ADMOB_APP_ID = "ca-app-pub-2042705130906630~3488803267"
 
-    // Banner Ad Unit ID
-    const val BANNER_AD_UNIT_ID = "ca-app-pub-2042705130906630~3461597778"
+    // Live Anchored Adaptive Banner Ad Unit ID
+    const val BANNER_AD_UNIT_ID = "ca-app-pub-2042705130906630/8976644688"
 
-    // Interstitial Ad Unit ID
+    // Live Interstitial Ad Unit ID (between completed levels)
     const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2042705130906630/1569931609"
 
-    // Rewarded Ad Unit ID
-    const val REWARDED_AD_UNIT_ID = "ca-app-pub-2042705130906630/8386621392"
+    // Live Rewarded Interstitial Ad Unit ID (for earning hints)
+    const val REWARDED_INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-2042705130906630/2256544858"
 
     // Number of completed levels between interstitial displays (e.g., levels 3, 6, 9, 12, 15, 18)
     const val INTERSTITIAL_LEVEL_INTERVAL = 3

@@ -3,14 +3,13 @@ package com.ttws.wordhunterquest.ads
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.RequestConfiguration
 import com.ttws.wordhunterquest.ui.components.isTelevisionDevice
+import java.util.concurrent.atomic.AtomicBoolean
 
 object AdMobManager {
     private const val TAG = "AdMobManager"
-    private var isInitialized = false
+    private val initialized = AtomicBoolean(false)
 
     fun isEmulator(): Boolean {
         return Build.FINGERPRINT.startsWith("generic") ||
@@ -33,19 +32,19 @@ object AdMobManager {
         return isEmulator() || isTelevisionDevice(context)
     }
 
+    /**
+     * Initializes Google Mobile Ads SDK once at application startup.
+     */
     fun initialize(context: Context) {
-        if (isInitialized || shouldSkipAds(context)) return
-        try {
-            val configuration = RequestConfiguration.Builder()
-                .setTestDeviceIds(listOf(AdRequest.DEVICE_ID_EMULATOR))
-                .build()
-            MobileAds.setRequestConfiguration(configuration)
+        if (shouldSkipAds(context)) return
+        if (!initialized.compareAndSet(false, true)) return
 
-            MobileAds.initialize(context) { initializationStatus ->
-                isInitialized = true
+        try {
+            MobileAds.initialize(context.applicationContext) { initializationStatus ->
                 Log.d(TAG, "AdMob SDK Initialized: ${initializationStatus.adapterStatusMap.keys}")
             }
         } catch (t: Throwable) {
+            initialized.set(false)
             Log.w(TAG, "AdMob initialization skipped on this device: ${t.message}")
         }
     }

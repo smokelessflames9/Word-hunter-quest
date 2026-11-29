@@ -7,13 +7,18 @@ import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.rewarded.RewardedAd
-import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.gms.ads.OnUserEarnedRewardListener
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 
+/**
+ * Manages preloading and displaying the live Google AdMob Rewarded Interstitial Ad
+ * (ca-app-pub-2042705130906630/2256544858) and grants rewards via OnUserEarnedRewardListener.
+ */
 class RewardedAdManager(private val context: Context) {
 
     private val tag = "RewardedAdManager"
-    private var rewardedAd: RewardedAd? = null
+    private var rewardedInterstitialAd: RewardedInterstitialAd? = null
     private var isLoading = false
 
     init {
@@ -21,37 +26,37 @@ class RewardedAdManager(private val context: Context) {
     }
 
     fun preloadAd() {
-        if (isLoading || rewardedAd != null || AdMobManager.shouldSkipAds(context)) return
+        if (isLoading || rewardedInterstitialAd != null || AdMobManager.shouldSkipAds(context)) return
         isLoading = true
 
         try {
             val adRequest = AdRequest.Builder().build()
-            RewardedAd.load(
-                context,
-                AdConfig.REWARDED_AD_UNIT_ID,
+            RewardedInterstitialAd.load(
+                context.applicationContext,
+                AdConfig.REWARDED_INTERSTITIAL_AD_UNIT_ID,
                 adRequest,
-                object : RewardedAdLoadCallback() {
-                    override fun onAdLoaded(ad: RewardedAd) {
-                        rewardedAd = ad
+                object : RewardedInterstitialAdLoadCallback() {
+                    override fun onAdLoaded(ad: RewardedInterstitialAd) {
+                        rewardedInterstitialAd = ad
                         isLoading = false
-                        Log.d(tag, "Rewarded Ad loaded successfully")
+                        Log.d(tag, "Rewarded Interstitial Ad loaded successfully")
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
-                        rewardedAd = null
+                        rewardedInterstitialAd = null
                         isLoading = false
-                        Log.w(tag, "Rewarded Ad failed to load: ${error.message}")
+                        Log.w(tag, "Rewarded Interstitial Ad failed to load: ${error.message}")
                     }
                 }
             )
         } catch (t: Throwable) {
             isLoading = false
-            rewardedAd = null
-            Log.w(tag, "Error loading rewarded ad: ${t.message}")
+            rewardedInterstitialAd = null
+            Log.w(tag, "Error loading rewarded interstitial ad: ${t.message}")
         }
     }
 
-    fun isAdAvailable(): Boolean = rewardedAd != null || AdMobManager.shouldSkipAds(context)
+    fun isAdAvailable(): Boolean = rewardedInterstitialAd != null || AdMobManager.shouldSkipAds(context)
 
     fun showRewardedAd(
         activity: Activity,
@@ -63,45 +68,52 @@ class RewardedAdManager(private val context: Context) {
             return
         }
 
-        val ad = rewardedAd
+        val ad = rewardedInterstitialAd
         if (ad == null) {
             preloadAd()
             onUnavailable()
             return
         }
 
-        rewardedAd = null // Prevent duplicate use
-        var hasUserEarnedReward = false
+        rewardedInterstitialAd = null // Consume current ad before displaying
+        var rewardGranted = false
 
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
-                Log.d(tag, "Rewarded ad dismissed. Earned = $hasUserEarnedReward")
-                if (hasUserEarnedReward) {
-                    onRewardEarned()
-                }
+                Log.d(tag, "Rewarded interstitial dismissed. Reward granted = $rewardGranted")
                 preloadAd()
             }
 
             override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                Log.w(tag, "Rewarded ad failed to show: ${adError.message}")
+                Log.w(tag, "Rewarded interstitial failed to show: ${adError.message}")
                 preloadAd()
-                onUnavailable()
+                if (!rewardGranted) {
+                    onUnavailable()
+                }
             }
 
             override fun onAdShowedFullScreenContent() {
-                Log.d(tag, "Rewarded ad showed successfully")
+                Log.d(tag, "Rewarded interstitial showed successfully")
             }
         }
 
         try {
-            ad.show(activity) { rewardItem ->
-                Log.d(tag, "User earned reward: ${rewardItem.amount} ${rewardItem.type}")
-                hasUserEarnedReward = true
-            }
-        } catch (e: Exception) {
-            Log.e(tag, "Error showing rewarded ad: ${e.message}")
+            ad.show(
+                activity,
+                OnUserEarnedRewardListener { rewardItem ->
+                    Log.d(tag, "User earned reward: ${rewardItem.amount} ${rewardItem.type}")
+                    if (!rewardGranted) {
+                        rewardGranted = true
+                        onRewardEarned()
+                    }
+                }
+            )
+        } catch (t: Throwable) {
+            Log.e(tag, "Error showing rewarded interstitial ad: ${t.message}")
             preloadAd()
-            onUnavailable()
+            if (!rewardGranted) {
+                onUnavailable()
+            }
         }
     }
 }

@@ -55,7 +55,7 @@
         <!-- Google Mobile Ads SDK (AdMob) App ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-2042705130906630~3461597778" />
+            android:value="ca-app-pub-2042705130906630~3488803267" />
 
         <!-- Deactivate background measurement service attempts in test environments -->
         <meta-data
